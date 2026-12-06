@@ -1,0 +1,18 @@
+{
+  "name": "kingfall",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Kingfall: 3D online chess for family play: full FIDE rules, clocks, ranked ladders and four bot levels",
+  "workspaces": ["packages/rules", "packages/server", "packages/launcher-mock", "packages/client"],
+  "scripts": {
+    "build": "npm run build -w @kingfall/rules && npm run build -w @kingfall/server && npm run build -w @kingfall/launcher-mock && npm run build -w @kingfall/client",
+    "test": "npm test -w @kingfall/rules && npm test -w @kingfall/server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev": "npm run build -w @kingfall/rules && concurrently -n launcher,server,client -c blue,green,magenta \"npm run dev -w @kingfall/launcher-mock\" \"npm run dev -w @kingfall/server\" \"npm run dev -w @kingfall/client\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": { "node": ">=20" }
+}
