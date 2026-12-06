@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14161b">
+<title>Kingfall</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<header>
+  <div class="logo"><img src="./favicon.svg" alt="" width="34" height="34">KING<span>FALL</span></div>
+  <nav>
+    <a href="#play" data-v="play">Play</a>
+    <a href="#lobby" data-v="lobby">Lobby</a>
+    <a href="#setup" data-v="setup">Create table</a>
+    <a href="#ranks" data-v="ranks">Rankings</a>
+    <a href="#player" data-v="player">Profile</a>
+  </nav>
+</header>
+
+<section id="play" class="view">
+  <div id="game" class="idle">
+    <div id="top" class="pbar"></div>
+    <div id="stage">
+      <div id="boardHost"></div>
+      <div id="banner" aria-live="polite"></div>
+      <div class="stagebtns">
+        <a href="#lobby" class="iconbtn" aria-label="Back to the lobby"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+        <button class="iconbtn" id="flipBtn" aria-label="Flip the board"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg></button>
+        <button class="iconbtn" id="viewBtn" aria-label="Switch between 3D and top view">2D</button>
+      </div>
+      <div id="status" class="status-pill"></div>
+    </div>
+    <div id="bottom" class="pbar"></div>
+    <div id="moves" class="moves" aria-label="Moves"></div>
+    <div id="side">
+      <div id="offers"></div>
+      <div id="actions" class="actions"></div>
+      <div id="talk">
+        <div class="talkhead"><b>Table chat</b><button id="micBtn" hidden>Mic off</button></div>
+        <div class="feed" id="gchat" aria-live="polite"></div>
+        <form class="say" id="gsay"><input id="gmsg" maxlength="300" placeholder="Message the table" aria-label="Message the table"><button class="pri">Send</button></form>
+        <div class="emotes" id="gemo"><button>Good luck</button><button>Nice move</button><button>Oops</button><button>Good game</button></div>
+      </div>
+    </div>
+    <div id="waiting" hidden><div class="card"><h3 id="wTitle">Waiting for an opponent</h3><div id="wSeats" class="tables"></div><ul id="wRules" class="note"></ul><p class="note" id="wRank"></p>
+      <div class="row" id="wHost"><select id="wLevel" aria-label="Bot level"></select><button id="wBot">Add a bot</button><button class="pri" id="wStart">Start the game</button></div><p class="note" id="wNote" style="margin:0"></p>
+      <div class="row"><button id="wLeave">Leave table</button></div></div></div>
+    <div id="empty"><div><h2>No game running</h2><p class="note">Find a ranked match, practise against a bot, or create a table with your own clock.</p><div class="row" style="justify-content:center"><a href="#lobby"><button class="pri" tabindex="-1">Go to the lobby</button></a><a href="#setup"><button tabindex="-1">Create a table</button></a></div></div></div>
+  </div>
+</section>
+
+<section id="lobby" class="view"><div class="band">
+  <div class="hero"><img src="./favicon.svg" alt="" class="heromark" width="150" height="150"><div><h1>KING<span>FALL</span></h1><p>Outthink the family. Topple the king.</p></div></div>
+  <p class="note" id="lobbyState">Connecting…</p>
+  <div class="grid2">
+    <div class="card ranked">
+      <div class="rkhead"><h3>Ranked match</h3><a href="#ranks" class="note">Rankings</a></div>
+      <div class="seg" id="qmLadders" role="radiogroup" aria-label="Ladder"></div>
+      <div class="rkme" id="rkMe"></div>
+      <button class="pri big" id="quick">Find a family opponent</button>
+      <p class="note" style="margin:0">Joins an open ranked table on that ladder, or opens one and waits. Each clock speed has its own rating. Ratings only move when two people play.</p>
+    </div>
+    <div class="card">
+      <h3>Practice vs a bot</h3>
+      <div class="lvls" id="botLevels" role="radiogroup" aria-label="Bot level"></div>
+      <div class="rkrow">
+        <label class="field"><span>Clock</span><select id="pClock"><option value="0/0">No clock</option><option value="3/2">Blitz 3 + 2</option><option value="10/5" selected>Rapid 10 + 5</option><option value="30/20">Classical 30 + 20</option></select></label>
+        <label class="field"><span>You play</span><select id="pColor"><option value="w">White</option><option value="b">Black</option><option value="r" selected>Random</option></select></label>
+        <label class="chk"><input type="checkbox" id="pLearn"> Learn mode: hints and takebacks</label>
+      </div>
+      <button class="big" id="practice">Play the bot</button>
+      <p class="note" style="margin:0">Bot games never change your rating.</p>
+    </div>
+    <div class="card"><h3>Open tables</h3><div class="tables" id="openTables"></div></div>
+    <div class="card"><h3>Games in progress</h3><div class="tables" id="liveTables"></div><p class="note" style="margin:0">Watch any game live. Spectators can chat but never hear the players.</p></div>
+    <div class="card">
+      <h3>Lobby chat</h3>
+      <div class="feed" id="lchat" aria-live="polite"></div>
+      <form class="say" id="lsay"><input id="lmsg" maxlength="300" placeholder="Say hi to the lobby" aria-label="Message the lobby"><button class="pri">Send</button></form>
+      <p class="note" id="online" style="margin:0"></p>
+    </div>
+    <div class="card">
+      <h3>Lobby voice</h3>
+      <div class="vc" id="vc"></div>
+      <div class="row"><button id="vjoin">Join voice</button><button id="lptt" hidden>Hold to talk</button></div>
+      <p class="note" id="vnote">Lobby voice is push-to-talk.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="setup" class="view"><div class="band">
+  <h2>Create a table</h2>
+  <p class="note">You're the host. Pick the clock and the table rules. The three standard clocks with no takebacks or hints play ranked; anything else plays casual.</p>
+  <div class="setup">
+    <div class="card cols" id="form"></div>
+    <div class="card sum"><h3>Table rules</h3><div id="sumStatus" class="status"></div><ul id="sumList"></ul>
+      <button class="pri big" id="create">Create table</button>
+      <p class="note" style="margin:0">Your table shows in the lobby. Add a bot from the table if nobody joins.</p></div>
+  </div>
+</div></section>
+
+<section id="player" class="view"><div class="band">
+  <h2>Your profile</h2>
+  <p class="note">Your name and sign-in come from your game launcher. Mic and volume settings are shared with your other launcher games.</p>
+  <div class="grid2">
+    <div class="card"><h3>Identity</h3>
+      <div class="row" style="gap:16px"><span id="pAv" class="bigav"></span><div><b id="pName" style="font-size:20px"></b><div class="note">From your launcher account</div></div></div>
+      <div class="field"><span>Board</span><div class="row" id="themeSeg"></div></div>
+      <label class="chk"><input type="checkbox" id="opt3d"> Start games in 3D view</label>
+      <label class="chk"><input type="checkbox" id="optCoords"> Show coordinates on the board</label>
+      <div class="stats" id="pStats"></div>
+      <p class="note" style="margin:0" id="saveState">Saved to your launcher account.</p>
+    </div>
+    <div class="card"><h3>Microphone and speakers</h3>
+      <label class="field"><span>Microphone</span><select id="selMic"></select></label>
+      <label class="field"><span>Mic volume: <output id="micVolO"></output></span><input type="range" id="micVol" min="0" max="100"></label>
+      <label class="chk"><input type="checkbox" id="noise"> Noise suppression</label>
+      <label class="field"><span>Speaker volume: <output id="spkVolO"></output></span><input type="range" id="spkVol" min="0" max="100"></label>
+    </div>
+    <div class="card"><h3>Device and layout</h3>
+      <div class="status cs" id="devInfo"></div>
+      <label class="field"><span>Layout</span><select id="selLay"><option value="auto">Automatic</option><option value="desktop">Computer</option><option value="tablet">Tablet</option><option value="phone">Phone</option></select></label>
+      <p class="note" style="margin:0">Automatic picks the best fit for each device.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="ranks" class="view"><div class="band">
+  <h2>Rankings</h2>
+  <div class="seg" id="ladTabs" style="margin-top:16px"></div>
+  <div class="grid2">
+    <div class="card" id="profile"></div>
+    <div class="card"><h3>Family ladder</h3><div class="scroll"><table id="lb"></table></div><p class="note" id="lbNote"></p></div>
+  </div>
+  <div class="card" style="margin-top:20px"><h3>Recent games</h3><div class="scroll"><table id="recent"></table></div></div>
+</div></section>
+
+<div class="modal" id="M" hidden></div>
+<div id="toast" hidden></div>
+<div id="login" hidden><div class="box"><img src="./favicon.svg" alt="" width="180" height="180" class="loginmark"><h1>KING<span>FALL</span></h1><p id="loginMsg">Open the game from your game launcher to sign in.</p>
+  <form id="devLogin" class="say" hidden><input id="devName" maxlength="24" placeholder="Your name (dev sign-in)" aria-label="Your name"><button class="pri">Play</button></form></div></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
