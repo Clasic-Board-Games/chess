@@ -5,6 +5,7 @@ import { forget, net, remember, type ChatLine, type TableInfo } from './net.js';
 import { app } from './state.js';
 import { $, ask, closeModal, esc, initials, toast } from './ui.js';
 import { voice } from './voice.js';
+import { bridge } from './launcher-bridge.js';
 
 let room: Room | null = null;
 let T: TableInfo | null = null;
@@ -47,7 +48,7 @@ export async function enter(r: Room) {
   r.onMessage('pong', () => {});
   r.onLeave(code => {
     if (room !== r) return;
-    room = null; T = null; forget(); void voice.leave();
+    room = null; T = null; forget(); bridge.setTable(null); void voice.leave();
     if (code === 4001) toast('The host removed you from the table.');
     else if (code > 1000) toast('Disconnected from the table.');
     renderEmpty();
@@ -57,7 +58,7 @@ export async function enter(r: Room) {
 
 export async function leave(goLobby = true) {
   const r = room;
-  room = null; T = null; forget();
+  room = null; T = null; forget(); bridge.setTable(null);
   await voice.leave();
   closeModal();
   if (r) await r.leave(true).catch(() => {});
@@ -228,17 +229,29 @@ function renderChat() {
   f.scrollTop = f.scrollHeight;
 }
 
+/** Tell the launcher which table you sit at, so friends you invite land here and show up in the waiting room. */
+function reportTable() {
+  const t = T;
+  if (!t || t.spectator || t.you === null) { bridge.setTable(null); return; }
+  const people = t.seats.filter(s => !s.bot).length;
+  bridge.setTable({ id: t.roomId, name: t.settings.name, status: t.status === 'waiting' ? 'waiting' : 'playing', openSeats: Math.max(0, t.settings.players - people) });
+}
+
 function renderWaiting() {
   const t = T!;
+  reportTable();
   const w = $('#waiting');
   w.hidden = t.status !== 'waiting';
   if (w.hidden) return;
+  const invited = bridge.invited(t.roomId, t.seats.map(s => s.id)).filter(i => i.status !== 'declined').length;
   const host = t.seats[t.you ?? -1]?.host;
   $('#wTitle').textContent = `${t.settings.name}: waiting for an opponent`;
-  put('#wSeats', t.seats.map((s, i) => `<div class="seatrow"><span><span class="dot ${s.connected ? '' : 'off'}"></span>${esc(s.name)}${s.host ? ' <span class="tag">host</span>' : ''}</span>${host && s.bot ? `<button class="pm" data-rm="${i}">Remove</button>` : ''}</div>`).join('') +
-    (t.seats.length < 2 ? '<div class="seatrow note">Open seat: a family member can join from the lobby</div>' : ''));
+  put('#wSeats', t.seats.map((s, i) => `<div class="seatrow"><span class="lb-who"><span class="dot ${s.connected ? '' : 'off'}"></span>${s.bot ? '' : bridge.avatarImg(s.id, s.name)}${esc(s.name)}${s.host ? ' <span class="tag">host</span>' : ''}</span>${host && s.bot ? `<button class="pm" data-rm="${i}">Remove</button>` : ''}</div>`).join('') +
+    bridge.invitedHtml(t.roomId, t.seats.map(s => s.id)) +
+    (t.seats.length + invited < 2 ? '<div class="seatrow note">Open seat: a family member can join from the lobby</div>' : ''));
   $('#wRules').innerHTML = t.summary.map(x => `<li>${esc(x)}</li>`).join('');
   $('#wHost').hidden = !host;
+  put('#wInvite', t.spectator ? '' : bridge.inviteButtonHtml('Invite friends'));
   ($('#wBot') as HTMLButtonElement).disabled = t.seats.length >= 2;
   ($('#wLevel') as HTMLSelectElement).disabled = t.seats.length >= 2;
   ($('#wStart') as HTMLButtonElement).disabled = t.seats.length < 2;
@@ -300,6 +313,7 @@ async function onTap(sq: number) {
 }
 
 export function initTable() {
+  bridge.onChange(() => { if (T && T.status === 'waiting') renderWaiting(); });
   $('#actions').addEventListener('click', async e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-act]');
     if (!b || b.disabled) return;
