@@ -186,7 +186,6 @@ body.playing header { display: none; }
 #talk { display: none; flex-direction: column; gap: 6px; }
 #talk .feed { height: 140px; }
 .talkhead { display: flex; justify-content: space-between; align-items: center; }
-#micBtn.on { background: #2e9b5b; color: #fff; border-color: #2e9b5b; }
 .emotes { display: flex; gap: 6px; flex-wrap: wrap; }
 .emotes button { min-height: 34px; font-size: 12px; padding: 0 10px; }
 #waiting, #empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(235, 231, 224, .94); z-index: 25; }
