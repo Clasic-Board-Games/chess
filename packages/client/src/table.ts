@@ -7,6 +7,7 @@ import { $, ask, closeModal, esc, initials, toast } from './ui.js';
 import { voice } from './voice.js';
 import { AvDock } from './av-dock.js';
 import { bridge } from './launcher-bridge.js';
+import { gameLook, onLooksChange, wantLooks } from './cosmetics.js';
 
 let room: Room | null = null;
 let T: TableInfo | null = null;
@@ -113,6 +114,7 @@ function render() {
     board.setView({ flat: !app.settings.game.view3d, theme: app.settings.game.theme, coords: app.settings.game.coords });
   }
   board.setView({ flipped: (myColor() === 'b') !== ui.userFlip });
+  applyLooks();
   $('#viewBtn').textContent = board.isFlat ? '3D' : '2D';
   $('#game').classList.toggle('spectate', !!T.spectator);
   if (!myTurn()) ui.sel = -1;
@@ -124,6 +126,17 @@ function render() {
   renderBanner(v);
   tickClocks();
 }
+
+// Chess sets picked in the launcher Locker: each side's pieces in its player's set, the squares in mine.
+function applyLooks() {
+  if (!T || !board) return;
+  wantLooks([...T.seats.filter(s => !s.bot).map(s => s.id), app.me?.id]);
+  const set = (id: string | undefined) => gameLook(id)?.a as string[] | undefined;
+  const w = set(T.seats[0] && !T.seats[0].bot ? T.seats[0].id : undefined), b = set(T.seats[1] && !T.seats[1].bot ? T.seats[1].id : undefined);
+  const mine = set(T.spectator ? T.seats[0]?.id : app.me?.id);
+  board.setLook({ white: w?.[0] ?? null, black: b?.[1] ?? null, squares: mine ? [mine[2], mine[3]] : null });
+}
+onLooksChange(() => applyLooks());
 
 function capturedBy(v: GameView, c: Color): Piece[] {
   return v.moves.filter(m => m.color === c && m.captured).map(m => m.captured!).sort((a, b) => PIECE_VALUE[b[1] as PieceType] - PIECE_VALUE[a[1] as PieceType]);
