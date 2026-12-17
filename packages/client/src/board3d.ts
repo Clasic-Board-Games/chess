@@ -1,4 +1,5 @@
 import { squareName, type Piece, type PlayedMove } from '@kingfall/rules';
+import { shade } from './cosmetics.js';
 
 /** Piece outlines, drawn standing up (viewBox 0 0 100 120, base at the bottom). Original artwork. */
 export const PIECE_PATH: Record<string, string> = {
@@ -106,6 +107,23 @@ export class Board3D {
     if (o.coords !== undefined) this.host.classList.toggle('nocoords', !o.coords);
     this.camera();
     this.resize();
+  }
+  /**
+   * Chess sets from the launcher Locker (cosmetics.ts): white pieces in the white player's set, black pieces
+   * in the black player's set, squares in the viewer's set. null keeps the normal look.
+   */
+  setLook(o: { white: string | null; black: string | null; squares: [string, string] | null }) {
+    const stops = (id: string, c: string | null, def: [string, string, string]) => {
+      const g = document.getElementById(id);
+      if (!g) return;
+      const cols = c ? [shade(c, 0.45), c, shade(c, -0.4)] : def;
+      g.querySelectorAll('stop').forEach((st, i) => st.setAttribute('stop-color', cols[i]));
+    };
+    stops('kfIvory', o.white, ['#fffdf6', '#f1e5cc', '#b99f74']);
+    stops('kfEbony', o.black, ['#5a606c', '#262a31', '#08090b']);
+    const st = this.host.style;
+    if (o.squares) { st.setProperty('--lt', o.squares[0]); st.setProperty('--dk', o.squares[1]); st.setProperty('--wood1', shade(o.squares[1], -0.35)); st.setProperty('--wood2', shade(o.squares[1], -0.7)); }
+    else for (const v of ['--lt', '--dk', '--wood1', '--wood2']) st.removeProperty(v);
   }
   get isFlipped() { return this.flipped; }
   get isFlat() { return this.flat; }
