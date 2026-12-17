@@ -151,3 +151,38 @@ export function shade(hex: string, amt: number): string {
 }
 /** #rrggbb as a number for three.js colours. */
 export const hexNum = (hex: string) => parseInt(hex.replace('#', ''), 16);
+
+/** Put (or with null, take away) a <style> block with this id. Games use it to restyle for a look. */
+export function styleTag(id: string, css: string | null) {
+  let st = document.getElementById(id) as HTMLStyleElement | null;
+  if (!css) { st?.remove(); return; }
+  if (!st) { st = document.createElement('style'); st.id = id; document.head.appendChild(st); }
+  if (st.textContent !== css) st.textContent = css;
+}
+/** 0 (black) to 1 (white). */
+export function luma(hex: string): number {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return 0.5;
+  const n = parseInt(m[1], 16);
+  return ((n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) / 255;
+}
+/** A theme's table colour made dark enough for the light text games put on their felt. */
+export const feltOf = (t: Theme) => (luma(t.table) > 0.5 ? shade(t.table, -0.55) : luma(t.table) > 0.35 ? shade(t.table, -0.3) : t.table);
+
+let themeHost: string | undefined;
+let themeCss: ((t: Theme, felt: string) => string) | null = null;
+function paintTheme() {
+  const t = theme(themeHost);
+  styleTag('tableTheme', t && themeCss ? themeCss(t, feltOf(t)) : null);
+}
+listeners.add(paintTheme);
+/**
+ * The host's table theme: call on every render with the host's id (or null when not at a table) and the CSS
+ * for this game's table. felt is the table colour, darkened if the game writes light text on it.
+ */
+export function tableTheme(hostId: string | number | null | undefined, css: (t: Theme, felt: string) => string) {
+  themeHost = hostId == null ? undefined : String(hostId);
+  themeCss = css;
+  wantLooks([themeHost]);
+  paintTheme();
+}
