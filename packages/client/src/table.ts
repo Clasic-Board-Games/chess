@@ -9,6 +9,7 @@ import { AvDock } from './av-dock.js';
 import { bridge } from './launcher-bridge.js';
 import { turnAlerts } from './launcher-turn.js';
 import { gameLook, onLooksChange, wantLooks } from './cosmetics.js';
+import { rankDelta, rankTag } from './rank-badge.js';
 
 let room: Room | null = null;
 let T: TableInfo | null = null;
@@ -156,7 +157,7 @@ function renderPlayers(v: GameView) {
     const me = T!.you === i;
     const thinking = p.bot && v.turn === c && v.phase.k === 'play';
     put(sel, `<span class="av ${c}">${p.bot ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01" stroke-linecap="round"/></svg>' : esc(initials(p.name))}</span>
-      <span class="who"><b>${esc(me ? `${p.name} (you)` : p.name)}</b><small>${NAME[c]}${p.bot ? ' · bot' : ''}${seat && !seat.connected ? ' · reconnecting…' : ''}${thinking ? ' <i class="dots"><i></i><i></i><i></i></i>' : ''}</small>
+      <span class="who"><b>${rankTag(p.bot ? null : seat?.id)}${esc(me ? `${p.name} (you)` : p.name)}</b><small>${NAME[c]}${p.bot ? ' · bot' : ''}${seat && !seat.connected ? ' · reconnecting…' : ''}${thinking ? ' <i class="dots"><i></i><i></i><i></i></i>' : ''}</small>
       <span class="caps">${caps.map(x => pieceSvg(x, 16)).join('')}${adv > 0 ? `<em>+${adv}</em>` : ''}</span></span>
       <span class="clock" data-c="${c}"></span>`);
   }
@@ -263,7 +264,7 @@ function renderWaiting() {
   const invited = bridge.invited(t.roomId, t.seats.map(s => s.id)).filter(i => i.status !== 'declined').length;
   const host = t.seats[t.you ?? -1]?.host;
   $('#wTitle').textContent = `${t.settings.name}: waiting for an opponent`;
-  put('#wSeats', t.seats.map((s, i) => `<div class="seatrow"><span class="lb-who"><span class="dot ${s.connected ? '' : 'off'}"></span>${s.bot ? '' : bridge.avatarImg(s.id, s.name)}${esc(s.name)}${s.host ? ' <span class="tag">host</span>' : ''}</span>${host && s.bot ? `<button class="pm" data-rm="${i}">Remove</button>` : ''}</div>`).join('') +
+  put('#wSeats', t.seats.map((s, i) => `<div class="seatrow"><span class="lb-who"><span class="dot ${s.connected ? '' : 'off'}"></span>${s.bot ? '' : bridge.avatarImg(s.id, s.name) + rankTag(s.id)}${esc(s.name)}${s.host ? ' <span class="tag">host</span>' : ''}</span>${host && s.bot ? `<button class="pm" data-rm="${i}">Remove</button>` : ''}</div>`).join('') +
     bridge.invitedHtml(t.roomId, t.seats.map(s => s.id)) +
     (t.seats.length + invited < 2 ? '<div class="seatrow note">Open seat: a family member can join from the lobby</div>' : ''));
   $('#wRules').innerHTML = t.summary.map(x => `<li>${esc(x)}</li>`).join('');
@@ -274,7 +275,7 @@ function renderWaiting() {
   ($('#wStart') as HTMLButtonElement).disabled = t.seats.length < 2;
   $('#wNote').textContent = host ? (t.seats.length < 2 ? 'Wait for someone to join, or add a bot and start.' : 'Ready. Start whenever you like.') : t.spectator ? 'You will watch once the host starts.' : 'Waiting for the host to start the game.';
   const lad = t.ladder ? PRESETS[t.ladder as keyof typeof PRESETS]?.label : null;
-  $('#wRank').textContent = lad ? `Ranked on the ${lad} ladder (${clockLabel(t.settings)}). Playing a bot here counts as a casual result.` : 'Casual game: ratings do not change.';
+  $('#wRank').textContent = lad ? `Ranked on the ${lad} ladder (${clockLabel(t.settings)}). Playing a bot here counts as a casual result.` : 'Casual game: ranks do not change.';
 }
 
 /* ------------------------------------------------------------------ results */
@@ -287,11 +288,11 @@ function showResult(update = false) {
   const mine = myColor(), w = v.phase.winner;
   const title = T.spectator || !mine ? (w ? `${NAME[w]} wins` : 'Draw') : w === mine ? 'Victory!' : w ? 'Defeat' : 'Draw';
   const r = ratings?.ratings?.find((x: any) => x.playerId === app.me?.id);
-  const d = r ? r.after - r.before : null;
+  const d = rankDelta(r);
   const humans = result.seats.filter((x: any) => !x.bot).length;
   const note = T.spectator ? 'You watched this game, so your record does not change.'
     : result.ranked && humans >= 2 ? (d === null ? 'Sending the result to your launcher…' : `Your ${PRESETS[result.ladder as keyof typeof PRESETS]?.label ?? ''} rating: ${r.before} → ${r.after} (${d >= 0 ? '+' : ''}${d}).`)
-      : humans < 2 ? 'Bot games are saved as a win, loss or draw. Ratings never change.' : 'Casual game: saved to your record, ratings do not change.';
+      : humans < 2 ? 'Bot games are saved as a win, loss or draw. Ranks never change.' : 'Casual game: saved to your record, ranks do not change.';
   const host = T.seats[T.you ?? -1]?.host;
   void ask(title, `<p><b>${esc(v.phase.text)}</b></p><p class="note">${v.moves.length ? `${Math.ceil(v.moves.length / 2)} moves.` : ''} ${esc(note)}</p>
     <div class="row">${host ? '<button class="pri" data-v="again">Rematch</button>' : ''}<button data-v="ranks">See rankings</button><button data-v="lobby">Back to lobby</button><button data-v="stay">Look at the board</button></div>`)
