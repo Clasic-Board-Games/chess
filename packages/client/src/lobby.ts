@@ -1,5 +1,5 @@
 import type { Room } from 'colyseus.js';
-import { BOT_ELO, BOT_LEVELS, LADDERS, PRESETS, titleFor, type BotLevel, type LadderId } from '@kingfall/rules';
+import { BOT_ELO, BOT_LEVELS, LADDERS, PRESETS, type BotLevel, type LadderId } from '@kingfall/rules';
 import { loadStats, type Stats } from './launcher.js';
 import { net, type ChatLine, type RoomListing } from './net.js';
 import { enter, inTable } from './table.js';
@@ -7,6 +7,7 @@ import { app } from './state.js';
 import { $, ask, esc, initials, toast } from './ui.js';
 import { voice } from './voice.js';
 import { bridge } from './launcher-bridge.js';
+import { rankTag } from './rank-badge.js';
 
 let lobby: Room | null = null;
 let rooms: RoomListing[] = [];
@@ -88,7 +89,7 @@ function renderLadders() {
   $('#qmLadders').innerHTML = LADDERS.map(l => `<button type="button" role="radio" aria-checked="${l === QM}" class="${l === QM ? 'on' : ''}" data-qm="${l}"><b>${PRESETS[l].label}</b><small>${PRESETS[l].rules.minutes} + ${PRESETS[l].rules.increment}</small></button>`).join('');
   const r = stats?.ladders[QM];
   const rating = r?.rating ?? 1200;
-  $('#rkMe').innerHTML = `<span class="rook" aria-hidden="true"></span><span><b>${stats ? `Your ${PRESETS[QM].label} rating: ${rating}` : `${PRESETS[QM].label}: ${PRESETS[QM].blurb}`}</b><small>${stats ? `${titleFor(rating)} rank · ${r ? `${r.wins} W · ${r.losses} L` : 'no ranked games yet'}` : 'Ratings load from your launcher.'}</small></span>`;
+  $('#rkMe').innerHTML = `${rankTag(app.me?.id, '2.4em') || '<span class="rook" aria-hidden="true"></span>'}<span><b>${stats ? `Your ${PRESETS[QM].label} rating: ${rating}` : `${PRESETS[QM].label}: ${PRESETS[QM].blurb}`}</b><small>${stats ? `${r ? `${r.wins} W · ${r.losses} L` : 'no ranked games yet'}` : 'Ratings load from your launcher.'}</small></span>`;
   $('#quick').textContent = `Find a ${PRESETS[QM].label} opponent`;
 }
 

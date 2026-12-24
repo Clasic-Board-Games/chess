@@ -1,4 +1,4 @@
-import { LADDERS, PRESETS, titleFor } from '@kingfall/rules';
+import { LADDERS, PRESETS } from '@kingfall/rules';
 import { DEV, KIND_LABEL } from './device.js';
 import { av } from './launcher-av.js';
 import { loadStats } from './launcher.js';
@@ -24,7 +24,7 @@ export async function enterProfile() {
   fillProfile();
   try {
     const st = await loadStats();
-    const cell = (l: string, x?: { rating: number; wins: number; losses: number } | null) => `<div><span>${l}</span><b>${x ? x.rating : 1200}</b><span>${titleFor(x?.rating ?? 1200)} · ${x ? `${x.wins} W · ${x.losses} L` : 'no games yet'}</span></div>`;
+    const cell = (l: string, x?: { rating: number; wins: number; losses: number } | null) => `<div><span>${l}</span><b>${x ? x.rating : 1200}</b><span>${x ? `${x.wins} W · ${x.losses} L` : 'no games yet'}</span></div>`;
     $('#pStats').innerHTML = LADDERS.map(k => cell(PRESETS[k].label, st.ladders[k])).join('') + cell('Family overall', st.overall);
   } catch { $('#pStats').innerHTML = '<p class="note" style="margin:0">Stats load from your launcher.</p>'; }
 }
