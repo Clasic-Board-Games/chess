@@ -7,6 +7,7 @@ import { $, ask, closeModal, esc, initials, toast } from './ui.js';
 import { voice } from './voice.js';
 import { AvDock } from './av-dock.js';
 import { bridge } from './launcher-bridge.js';
+import { turnAlerts } from './launcher-turn.js';
 import { gameLook, onLooksChange, wantLooks } from './cosmetics.js';
 
 let room: Room | null = null;
@@ -59,6 +60,7 @@ export async function enter(r: Room) {
 }
 
 export async function leave(goLobby = true) {
+  turnAlerts.report(null);
   const r = room;
   room = null; T = null; forget(); bridge.setTable(null);
   await voice.leave();
@@ -75,6 +77,7 @@ export async function tryResume() {
 }
 
 function renderEmpty() {
+  turnAlerts.report(null);
   $('#empty').hidden = false; $('#waiting').hidden = true; $('#game').classList.add('idle');
 }
 
@@ -198,6 +201,7 @@ function statusText(v: GameView) {
 function renderSide(v: GameView) {
   put('#status', statusText(v));
   $('#status').classList.toggle('go', myTurn());
+  turnAlerts.report(playing() && v.phase.k !== 'over' ? { key: v.moves.length, isMe: myTurn(), name: v.players[v.turn === 'w' ? 0 : 1]?.name } : null);
   const mine = myColor(), opp: Color | null = mine ? (mine === 'w' ? 'b' : 'w') : null;
   const offers: string[] = [];
   if (playing() && mine) {
